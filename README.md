@@ -15,7 +15,7 @@ Type the ingredients you have at home and get a recipe you can follow, with quan
 4. It asks `gpt-image-1` for a photo, using the recipe's name and description.
 5. The browser shows the recipe and saves it for the next visit.
 
-## Decisions and tradeoffs
+## Design decisions and tradeoffs
 
 - **A full sample recipe in the prompt.** The model copies its structure, so the interface always receives the same fields. It costs more tokens per request, and nothing enforces the format: the recipe is parsed, but not validated against a schema.
 - **The server extracts the JSON.** Models sometimes wrap it in Markdown or add text around it. Reading from the first `{` to the last `}` handles those cases without a second request.
