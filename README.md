@@ -1,33 +1,59 @@
-# Menu AI Generator
+# Menu AI
 
-The Menu AI Generator is a web application that allows users to generate menus based on a list of foods, their weight, and their weight goals. The application uses the OpenAI API to generate menus that are tailored to the user's needs. The project is built using [T3 Stack](https://create.t3.gg/), React.js, Next.js, Tailwind CSS, tRPC and the OpenAI API.
+Type the ingredients you have at home and get a recipe you can follow, with quantities, steps, timers and a photo of the dish.
 
-[![DeepScan grade](https://deepscan.io/api/teams/21123/projects/24543/branches/757838/badge/grade.svg)](https://deepscan.io/dashboard#view=project&tid=21123&pid=24543&bid=757838)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://github.com/alexarevalo9/menu-ai/blob/main/LICENSE)
+**[Open the live app](https://menu-ai-sand.vercel.app)** (sign-in required)
 
-## Installation
+[![CI](https://github.com/alexarevalo9/menu-ai/actions/workflows/ci.yml/badge.svg)](https://github.com/alexarevalo9/menu-ai/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-To run the Menu AI Generator locally, please follow the steps below:
+## How it works
 
-1. Clone this repository to your local machine.
-2. Install the required dependencies by running `npm install` in the root directory of the project.
-3. Set up your OpenAI API credentials by creating a `.env.local` file and adding your API key. Refer to the `.env.example` file for an example.
-4. Start the development server by running `npm run dev`.
+1. You sign in and write a list of ingredients.
+2. [`/api/completion`](src/pages/api/completion.ts) asks `gpt-4o-mini` for a recipe in JSON.
+3. The server extracts and parses the JSON. If it isn't valid, it returns an error and stops there.
+4. It asks `gpt-image-1` for a photo, using the recipe's name and description.
+5. The browser shows the recipe and saves it for the next visit.
 
-## Usage
+## Decisions and tradeoffs
 
-Once you have the Menu AI Generator up and running, you can start generating menus by following these steps:
+- **A full sample recipe in the prompt.** The model copies its structure, so the interface always receives the same fields. It costs more tokens per request, and nothing enforces the format: the recipe is parsed, but not validated against a schema.
+- **The server extracts the JSON.** Models sometimes wrap it in Markdown or add text around it. Reading from the first `{` to the last `}` handles those cases without a second request.
+- **The photo comes after the recipe.** An invalid recipe never pays for an image. The downside is that you wait for both models before seeing anything.
+- **Recipes stay in the browser.** They are kept in [local storage](src/utils/localStorage.ts) without their photos, which are too large for it. No database table is needed, but recipes don't follow you to another device.
 
-1. Enter a list of foods that you would like to include in your menu. You can enter as many foods as you like, separated by commas.
-2. Enter your current weight and your weight goal (either to lose weight or gain weight).
-3. Click on the "Generate Menu" button to generate a menu that is tailored to your needs.
+## Known limits
 
-The generated menu will include a list of meals for breakfast, lunch, and dinner, as well as snacks. Each meal will include a list of foods that you can choose from. You can customize the menu by removing or adding foods as needed.
+- The onboarding saves your goal, weight and activity, but the recipe depends only on the ingredients.
+- Saved recipes lose their photo when you reload the page.
 
-## Contributing
+## Stack
 
-If you would like to contribute to this project, please fork the repository and submit a pull request with your changes. We welcome all contributions, including bug fixes, feature requests, and documentation updates.
+[T3 Stack](https://create.t3.gg/): Next.js, TypeScript, tRPC, Prisma with MySQL, and Tailwind CSS. Clerk handles sign-in, and Storybook documents the components.
+
+## Run it locally
+
+You need Node.js 24, a MySQL database, a [Clerk](https://clerk.com) application and an OpenAI API key.
+
+```bash
+git clone https://github.com/alexarevalo9/menu-ai.git
+cd menu-ai
+npm install
+cp .env.example .env # then fill in your values
+npx prisma db push
+npm run dev
+```
+
+[`src/env.mjs`](src/env.mjs) checks the environment variables when the app starts and names the missing ones.
+
+## Tests
+
+```bash
+npm test
+```
+
+The tests need no API keys, because both models are mocked. They cover the recipe endpoint (wrapped, broken and empty answers, and image failures) and the browser storage. GitHub Actions runs the linter, type check, tests and build on every pull request and every push to `main`.
 
 ## License
 
-This project is licensed under the MIT license. See the [LICENSE](https://github.com/alexarevalo9/menu-ai/blob/main/LICENSE) file for more details.
+[MIT](LICENSE)
